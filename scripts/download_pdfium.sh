@@ -3,9 +3,9 @@ set -euo pipefail
 
 # scripts/download_pdfium.sh
 # Verified runtime downloader for Google Pdfium dynamic libraries.
-# Source: bblanchon/pdfium-binaries (Chromium 8138)
+# Source: bblanchon/pdfium-binaries (Chromium 8179)
 
-VERSION="8138"
+VERSION="8179"
 RELEASE_TAG="chromium%2F${VERSION}"
 BASE_URL="https://github.com/bblanchon/pdfium-binaries/releases/download/${RELEASE_TAG}"
 
@@ -19,12 +19,12 @@ case "${OS}" in
         case "${ARCH}" in
             x86_64)
                 ARCHIVE="pdfium-linux-x64.tgz"
-                EXPECTED_SHA256="d6b1e28950a0392590d79bbdbb7eb19686872b688f8a36f170acb19e41473113"
+                EXPECTED_SHA256="b4766a6bf2856efbcc6c3cc7d6ae9022bdc6bb36ddc1acdd92d1f1873f773f4b"
                 LIB_NAME="libpdfium.so"
                 ;;
             aarch64|arm64)
                 ARCHIVE="pdfium-linux-arm64.tgz"
-                EXPECTED_SHA256="c70b1ce4d13257f741af19e0aeee575890875995eb81370a65be942e601a1862"
+                EXPECTED_SHA256="18bb6d568257b28d14f6c3b8bfb48caf73d4615b319ca4d43b424c2a03431d9f"
                 LIB_NAME="libpdfium.so"
                 ;;
             *)
@@ -37,12 +37,12 @@ case "${OS}" in
         case "${ARCH}" in
             x86_64)
                 ARCHIVE="pdfium-mac-x64.tgz"
-                EXPECTED_SHA256="72662ac8eff7bf5381ef82ceebd0a0ad5bddb051b303981115114e6972fd201c"
+                EXPECTED_SHA256="b29bbfe37efcad5b443fa3556c0485ec96fc1992d5b19d84df49d48fbed1d0d2"
                 LIB_NAME="libpdfium.dylib"
                 ;;
             arm64|aarch64)
                 ARCHIVE="pdfium-mac-arm64.tgz"
-                EXPECTED_SHA256="21a1567b397b571f4f77f21ca91eac7b892774219c3c715a5127a20950ccb18b"
+                EXPECTED_SHA256="44b7c6f55dd33454d0909728bd0adf6c86a8e141b36f07a6b6f50e228e1dfb46"
                 LIB_NAME="libpdfium.dylib"
                 ;;
             *)
@@ -55,7 +55,7 @@ case "${OS}" in
         case "${ARCH}" in
             x86_64|amd64)
                 ARCHIVE="pdfium-win-x64.tgz"
-                EXPECTED_SHA256="8d48973e3eb472dda0f5f2435e595ac043f9f2219dd71883392f549445afa8a5"
+                EXPECTED_SHA256="836a77c9053f624839c66010cddea7b675628a36b8831d2330178bb169d241b6"
                 LIB_NAME="pdfium.dll"
                 ;;
             *)

@@ -31,8 +31,8 @@
 
 ## 2. Secure Coding Invariants
 
-1. **Undocumented Unsafe Prohibition**: `#![deny(clippy::undocumented_unsafe_blocks)]` is strictly enforced. Every `unsafe` block must include explicit `// SAFETY:` rationale documenting invariant safety proofs.
-2. **Zero Debug / Todo Leftovers**: `#![deny(clippy::dbg_macro)]` and `#![deny(clippy::todo)]` are enforced across all build targets.
+1. **Undocumented Unsafe Prohibition**: `undocumented_unsafe_blocks = "deny"` is enforced in `[lints.clippy]` in `Cargo.toml`. Every `unsafe` block must include explicit `// SAFETY:` rationale documenting invariant safety proofs.
+2. **Zero Debug / Todo Leftovers**: `dbg_macro = "deny"` and `todo = "deny"` are enforced across all build targets in `[lints.clippy]`.
 3. **No Unchecked Unwraps**: Production rendering routines use `anyhow::Result` context chaining and fallback gracefully if library bindings are unavailable.
 
 ---

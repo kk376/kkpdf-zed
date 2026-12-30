@@ -4,7 +4,7 @@
 //! cargo run -j 2 --example viewer -- [path_to_pdf]
 //!
 //! Example:
-//! cargo run -j 2 --example viewer -- /home/kk376/code/dual_domain_learning_roadmap.pdf
+//! cargo run --example viewer -- path/to/document.pdf
 
 use std::env;
 use std::fs;
@@ -25,18 +25,13 @@ fn main() -> anyhow::Result<()> {
     let pdf_path = if args.len() > 1 {
         PathBuf::from(&args[1])
     } else {
-        let default_sample = PathBuf::from("/home/kk376/code/dual_domain_learning_roadmap.pdf");
-        if default_sample.exists() {
-            default_sample
-        } else {
-            // Create a temporary synthetic PDF if no file provided
-            let sample_dir = env::temp_dir().join("kkpdf_test");
-            fs::create_dir_all(&sample_dir)?;
-            let sample_file = sample_dir.join("sample.pdf");
-            let synthetic_pdf = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\nxref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n185\n%%EOF\n";
-            fs::write(&sample_file, synthetic_pdf)?;
-            sample_file
-        }
+        // Create a temporary synthetic PDF if no file is provided
+        let sample_dir = env::temp_dir().join("kkpdf_test");
+        fs::create_dir_all(&sample_dir)?;
+        let sample_file = sample_dir.join("sample.pdf");
+        let synthetic_pdf = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\nxref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n185\n%%EOF\n";
+        fs::write(&sample_file, synthetic_pdf)?;
+        sample_file
     };
 
     println!("[*] Loading PDF: {}", pdf_path.display());
