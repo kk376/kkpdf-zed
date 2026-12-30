@@ -22,7 +22,7 @@ Key architectural layers:
 * **Rust Toolchain**: Rust Edition 2024 with MSRV **1.88.0** or later (configured in `rust-toolchain.toml`).
 * **Pdfium Dynamic Library** (optional for test suite; required for live rendering):
   * Linux: `libpdfium.so`
-  * macOS: `pdfium.dylib`
+  * macOS: `libpdfium.dylib`
   * Windows: `pdfium.dll`
 * **Automated Library Fetcher**:
   ```bash
@@ -75,10 +75,10 @@ cargo clippy --all-targets -- -D warnings
 Contributors must uphold the following invariants:
 
 1. **Undocumented Unsafe Prohibition**:
-   - Enforced via `#![deny(clippy::undocumented_unsafe_blocks)]`.
+   - Enforced via `[lints.clippy]` in `Cargo.toml` (`undocumented_unsafe_blocks = "deny"`).
    - Every `unsafe` block must include an explicit `// SAFETY:` rationale documenting how pointer validity, alignment, and thread safety are guaranteed.
 2. **Zero Debug or Incomplete Code**:
-   - Enforced via `#![deny(clippy::dbg_macro)]` and `#![deny(clippy::todo)]`.
+   - Enforced via `[lints.clippy]` in `Cargo.toml` (`dbg_macro = "deny"`, `todo = "deny"`).
    - No placeholder functions or fake stubs in production paths.
 3. **Thread-Safe Serialization**:
    - Direct FFI access to Pdfium is non-thread-safe. Never bypass `SerializedPdfium` or acquire raw pointers across threads without serialization.
