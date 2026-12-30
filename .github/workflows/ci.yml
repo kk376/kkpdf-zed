@@ -21,41 +21,79 @@ env:
   RUSTFLAGS: "-D warnings"
 
 jobs:
+  fmt-and-docs:
+    name: Format, Docs & Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ubuntu-cargo
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Check rustdoc cleanly
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --no-deps --all-features
+
+      - name: Validate helper scripts
+        run: |
+          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
+          shellcheck scripts/download_pdfium.sh
+
+  clippy:
+    name: Clippy Linter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ubuntu-cargo
+
+      - name: Run clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
   test:
-    name: Test & Lint Suite (${{ matrix.os }})
+    name: Test Suite (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        # macos-15-intel avoids GitHub's congested arm64 macOS runner queue while exercising macOS builds and tests.
+        # macos-15-intel avoids GitHub's congested arm64 macOS runner queue while exercising macOS tests;
+        # aarch64-apple-darwin continues cross-compile verification in cross-platform.
         os: [ubuntu-latest, macos-15-intel, windows-latest]
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
 
-      - name: Cache Cargo dependencies and build artifacts
+      - name: Setup Rust cache
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: ${{ matrix.os }}-cargo
-
-      - name: Rustfmt & Doc Check
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          RUSTDOCFLAGS: "-D warnings"
-        run: |
-          cargo fmt --check
-          cargo doc --no-deps --all-features
-
-      - name: Lint helper scripts
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
-          shellcheck scripts/download_pdfium.sh
 
       - name: Cache prebuilt Pdfium library
         id: cache-pdfium
@@ -67,11 +105,6 @@ jobs:
       - name: Download prebuilt Pdfium dynamic library
         if: steps.cache-pdfium.outputs.cache-hit != 'true'
         run: bash scripts/download_pdfium.sh "${{ github.workspace }}/lib"
-
-      - name: Clippy Audit
-        env:
-          PDFIUM_LIB_DIR: "${{ github.workspace }}/lib"
-        run: cargo clippy --all-targets -- -D warnings
 
       - name: Test Suite (Native Pdfium Rendering)
         env:
@@ -89,11 +122,62 @@ jobs:
           PDFIUM_LIB_DIR: "${{ github.workspace }}/lib"
         run: cargo run --example viewer
 
-      - name: Release Build Check
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          PDFIUM_LIB_DIR: "${{ github.workspace }}/lib"
+  build:
+    name: Release Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [fmt-and-docs, clippy, test, msrv]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ubuntu-cargo
+
+      - name: Build release targets
         run: cargo build --release --all-targets
+
+  cross-platform:
+    name: Cross-Platform Check (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-latest
+            target: x86_64-pc-windows-gnu
+          - os: ubuntu-latest
+            target: aarch64-apple-darwin
+          - os: ubuntu-latest
+            target: x86_64-apple-darwin
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.target }}-cargo
+
+      - name: Check targets
+        run: cargo check --target ${{ matrix.target }} --all-targets
 
   msrv:
     name: MSRV Verification (1.88.0)
@@ -116,15 +200,22 @@ jobs:
       - name: Verify MSRV check
         run: cargo check --all-targets --all-features
 
-  security-audit:
-    name: Security Vulnerability Audit
+  audit:
+    name: Security Audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Install cargo-audit
-        uses: taiki-e/install-action@cargo-audit
+        uses: rustsec/actions/cargo-audit-install@1d0b89e904527e962e0423d2add11ea2208817bc # main
+
       - name: Run cargo audit
         run: cargo audit
 
